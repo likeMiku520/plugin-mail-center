@@ -25,6 +25,11 @@ public class MailRecipientService {
 
     private static final int COMMENT_SCAN_SIZE = 500;
 
+    /** Role names Halo gives to an account that may open the console and change settings. */
+    private static final String ADMIN_ROLE = "role-template-admin";
+
+    private static final String SUPER_ROLE = "super-role";
+
     private final ExtensionClient client;
 
     public MailDto.RecipientDirectory directory(String keyword, int limit) {
@@ -37,6 +42,33 @@ public class MailRecipientService {
             visitors.stream().limit(max).toList(),
             users.size(),
             visitors.size());
+    }
+
+    /**
+     * Addresses of every account that holds an administrator role, which is what a
+     * "notify the site owner" rule resolves to.
+     */
+    public List<String> adminEmails() {
+        var emails = new ArrayList<String>();
+        for (var user : client.listAll(User.class, new ListOptions(), ExtensionUtil.defaultSort())) {
+            var spec = user.getSpec();
+            if (spec == null || spec.getEmail() == null || spec.getEmail().isBlank()) {
+                continue;
+            }
+            if (isAdministrator(user)) {
+                emails.add(spec.getEmail().trim());
+            }
+        }
+        return emails;
+    }
+
+    private static boolean isAdministrator(User user) {
+        var annotations = user.getMetadata() == null ? null : user.getMetadata().getAnnotations();
+        var roles = annotations == null ? null : annotations.get(User.ROLE_NAMES_ANNO);
+        if (roles == null || roles.isBlank()) {
+            return false;
+        }
+        return roles.contains(ADMIN_ROLE) || roles.contains(SUPER_ROLE);
     }
 
     public List<MailDto.Recipient> users(String keyword) {

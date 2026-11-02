@@ -34,17 +34,20 @@ public class MailTrigger extends AbstractExtension {
         USER_REGISTERED,
         POST_PUBLISHED,
         LINK_APPROVED,
-        LINK_REJECTED
+        LINK_REJECTED,
+        VISITOR_MESSAGE
     }
 
     /**
      * Who receives a triggered mail. {@code EVENT_ACTOR} is the person the event is
      * about, {@code POST_AUTHOR} the owner of the commented or published post,
+     * {@code SITE_ADMIN} every account holding an administrator role,
      * {@code FIXED} only the addresses listed in {@code extraEmails}.
      */
     public enum RecipientStrategy {
         EVENT_ACTOR,
         POST_AUTHOR,
+        SITE_ADMIN,
         FIXED
     }
 

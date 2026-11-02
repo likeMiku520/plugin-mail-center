@@ -24,9 +24,11 @@ Halo 自带的通知邮件模板散在「通知」里，只能改内容，不能
 
 **手动发信。** 选模板、选收件人、填变量就能发。收件人支持三种来源：站内用户（读取账号邮箱）、访客（从历史评论里提取邮箱地址）、手动输入任意地址（一行一个，逗号分号都认）。发送前可以预览，发送后逐条显示成功或失败和具体原因。
 
-**触发规则。** 五种事件可选：文章或页面收到新评论、有新用户注册、有新文章发布、友链申请审核通过、友链申请被拒绝。收件人分两层：先选主要收件人（事件当事人、被评论文章的作者，或者只发给固定邮箱），再从站内用户、留言过的访客里勾人，也可以直接手填邮箱，选中的人都会额外收到一封。规则可以再挂一个 SpEL 条件，例如只在评论内容包含某个词时才发。规则只对启用之后产生的事件生效，不会把历史数据补发一遍。
+**触发规则。** 六种事件可选：文章或页面收到新评论、有新用户注册、有新文章发布、友链申请审核通过、友链申请被拒绝、访客发来站内留言。收件人分两层：先选主要收件人（事件当事人、被评论文章的作者、所有管理员账号，或者只发给固定邮箱），再从站内用户、留言过的访客里勾人，也可以直接手填邮箱，选中的人都会额外收到一封。规则可以再挂一个 SpEL 条件，例如只在评论内容包含某个词时才发。规则只对启用之后产生的事件生效，不会把历史数据补发一遍。
 
 **友链审核回信。** 站点装了「链接管理」插件（`PluginLinks`）时，插件会自动创建「友链审核通过回信」「友链审核拒绝回信」两个模板和对应的两条规则，审核通过或被拒绝后自动给申请人发信。收件人取申请里填的邮箱，从评论识别出来的申请没有邮箱时退回用那条评论的作者邮箱。
+
+**访客留言提醒。** 站点装了「在线统计」插件（`online-stats`）时，插件会自动创建「访客留言提醒」模板和一条规则：访客在站内对话里发来消息后，把留言正文、所在页面、来源地址和留言时间发给所有管理员账号。收件人策略用「所有管理员账号」，按账号邮箱发送；想多加人也可以在这条规则里继续勾。
 
 **给代码留的接口。** 打开开关后会生成一串触发密钥，外部脚本带上 `X-Mail-Key` 请求头就能调用 `POST /apis/mail.fufu520.cn/v1alpha1/trigger` 发信，模板名写 `builtin:模板名` 时使用 Halo 自带的通知模板。接口按来源 IP 限流，密钥可以在「发信设置」里重新生成，重新生成后旧密钥立即失效。
 
@@ -121,7 +123,7 @@ curl -X POST 'https://your-domain/apis/mail.fufu520.cn/v1alpha1/trigger' \
 | `site.title` / `site.subtitle` / `site.logo` / `site.url` | 站点基本信息 |
 | `unsubscribeUrl` | 通知中心地址 |
 
-站内模板的变量来自它所属通知类型的属性定义，自定义模板的变量来自模板自己的声明。触发规则额外提供事件相关变量：评论事件有 `commenter`、`commenterEmail`、`content`、`postTitle`、`postUrl`（自定义页面则是 `pageTitle`、`pageUrl`），注册事件有 `username`、`displayName`、`email`、`registeredAt`，发布事件有 `postTitle`、`postUrl`、`postAuthor`、`postSummary`，友链事件有 `displayName`、`websiteUrl`、`websiteDescription`、`websiteLogo`、`backlink`、`applicantEmail`、`reviewResult`、`approved`。
+站内模板的变量来自它所属通知类型的属性定义，自定义模板的变量来自模板自己的声明。触发规则额外提供事件相关变量：评论事件有 `commenter`、`commenterEmail`、`content`、`postTitle`、`postUrl`（自定义页面则是 `pageTitle`、`pageUrl`），注册事件有 `username`、`displayName`、`email`、`registeredAt`，发布事件有 `postTitle`、`postUrl`、`postAuthor`、`postSummary`，友链事件有 `displayName`、`websiteUrl`、`websiteDescription`、`websiteLogo`、`backlink`、`applicantEmail`、`reviewResult`、`approved`，访客留言事件有 `visitorName`、`visitorAvatar`、`text`、`pageTitle`、`pageUrl`、`ip`、`sentAt`。
 
 ## 模板文件
 
@@ -183,10 +185,13 @@ curl -X POST 'https://your-domain/apis/mail.fufu520.cn/v1alpha1/trigger' \
 | --- | --- | --- |
 | 友链申请通过后回信 | `LINK_APPROVED` | 友链审核通过回信 |
 | 友链申请拒绝后回信 | `LINK_REJECTED` | 友链审核拒绝回信 |
+| 访客留言后提醒管理员 | `VISITOR_MESSAGE` | 访客留言提醒 |
 
 模板是普通的自定义模板，标题、正文、收件人策略都能改；规则也能停用或删掉。四条默认内容只创建一次，并且用一个一次性标记记住这件事：上次启动中途失败留下的半套内容，下次启动会补齐；初始化完成之后再删掉任意一条，不会被重新加回来。
 
 审核结果来自对友链申请状态变化的监听，而不是定时扫描：只有插件运行期间发生的通过 / 拒绝才会触发回信，启用之前已经处理完的申请不会补发。
+
+访客留言同样是监听：在线统计插件把每条消息存成一条 `ChatMessage`，只有写进来之后的新消息才会触发提醒，历史对话不会补发。默认模板和默认规则只在两个插件都在场时创建一次，之后删改都由你决定。
 
 如果规则匹配到了申请却没有可发的地址（申请没填邮箱、评论来源的作者也不是邮箱身份），或者规则指向的模板被删掉了，发送记录里会留一条「未发送」并写明原因，不会静默跳过。
 

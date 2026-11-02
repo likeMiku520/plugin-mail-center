@@ -54,6 +54,8 @@ public class MailTriggerPoller {
     private final MailDispatchService dispatch;
     private final MailRecipientService recipients;
     private final SiteMailCollector siteMailCollector;
+    private final LinkTemplatesProvisioner linkProvisioner;
+    private final VisitorTemplatesProvisioner visitorProvisioner;
 
     private ScheduledExecutorService scheduler;
     private volatile Instant lastScanAt;
@@ -99,7 +101,23 @@ public class MailTriggerPoller {
         }
     }
 
+    /**
+     * The defaults for an optional plugin can only be written once that plugin exists, and
+     * it may well be installed after this one. Re-checking on the tick lets the defaults
+     * appear without asking the operator to restart anything; both provisioners return
+     * immediately once they have done their work.
+     */
+    private void ensureOptionalDefaults() {
+        try {
+            linkProvisioner.provision();
+            visitorProvisioner.provision();
+        } catch (Exception e) {
+            log.debug("Optional plugin defaults are not ready yet", e);
+        }
+    }
+
     void tick() {
+        ensureOptionalDefaults();
         var settings = settings();
         var now = Instant.now();
         if (lastScanAt != null

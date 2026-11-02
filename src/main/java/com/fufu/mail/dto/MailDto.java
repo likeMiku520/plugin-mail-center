@@ -164,6 +164,12 @@ public final class MailDto {
                                       String backlink, String originType, String originCommentName) {
     }
 
+    /** One message a visitor left in the conversation the online stats plugin shows on a site. */
+    public record VisitorMessageView(String name, String text, String authorName,
+                                     String authorAvatar, String ip, String pageUrl,
+                                     String pageTitle, String sentAt) {
+    }
+
     // ---------------------------------------------------------------------------------
     // Template bundle: the file a user exports, edits outside Halo and imports back.
     // ---------------------------------------------------------------------------------

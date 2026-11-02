@@ -19,12 +19,22 @@ final class TriggerRecipients {
     }
 
     static Set<String> resolve(MailTrigger.Spec spec, String actorEmail, String postOwnerEmail) {
+        return resolve(spec, actorEmail, postOwnerEmail, List.of());
+    }
+
+    static Set<String> resolve(MailTrigger.Spec spec, String actorEmail, String postOwnerEmail,
+                               List<String> adminEmails) {
         Map<String, String> unique = new LinkedHashMap<>();
         var strategy = spec.getRecipientStrategy() == null
             ? MailTrigger.RecipientStrategy.EVENT_ACTOR : spec.getRecipientStrategy();
         switch (strategy) {
             case EVENT_ACTOR -> add(unique, actorEmail);
             case POST_AUTHOR -> add(unique, postOwnerEmail);
+            case SITE_ADMIN -> {
+                if (adminEmails != null) {
+                    adminEmails.forEach(email -> add(unique, email));
+                }
+            }
             case FIXED -> {
                 // Only the addresses attached to the rule are used.
             }

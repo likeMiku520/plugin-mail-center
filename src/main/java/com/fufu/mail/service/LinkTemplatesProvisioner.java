@@ -44,6 +44,8 @@ public class LinkTemplatesProvisioner {
     private final MailTriggerService triggerService;
     private final MailChannelStore channelStore;
 
+    private volatile boolean settled;
+
     public boolean linksPluginPresent() {
         return client.fetch(Plugin.class, LINKS_PLUGIN).isPresent();
     }
@@ -54,12 +56,16 @@ public class LinkTemplatesProvisioner {
      * start gets repaired; once it has completed, deleting any of the four is respected.
      */
     public void provision() {
+        if (settled) {
+            return;
+        }
         try {
             if (!linksPluginPresent()) {
                 return;
             }
             var channel = channelStore.load();
             if (channel.linkDefaultsSeededOrDefault()) {
+                settled = true;
                 return;
             }
             createTemplateIfMissing(APPROVED_TEMPLATE, approvedPayload());
@@ -69,6 +75,7 @@ public class LinkTemplatesProvisioner {
             createTriggerIfMissing(REJECTED_TRIGGER, "友链申请拒绝后回信",
                 MailTrigger.EventType.LINK_REJECTED, REJECTED_TEMPLATE);
             channelStore.save(channel.withLinkDefaultsSeeded());
+            settled = true;
             log.info("Provisioned friend link reply templates and rules");
         } catch (Exception e) {
             log.warn("Failed to provision friend link reply defaults", e);

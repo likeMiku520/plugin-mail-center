@@ -93,7 +93,8 @@ public class MailConsoleService {
             payload.apiEnabled() == null ? current.apiEnabled() : payload.apiEnabled(),
             apiKey,
             payload.rateLimitPerMinute() == null ? current.rateLimitPerMinute() : payload.rateLimitPerMinute(),
-            current.linkDefaultsSeeded());
+            current.linkDefaultsSeeded(),
+            current.visitorDefaultsSeeded());
         channelStore.save(updated);
         return channelView();
     }

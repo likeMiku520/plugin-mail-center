@@ -9,6 +9,8 @@ import com.fufu.mail.service.MailLogService;
 import com.fufu.mail.service.MailTriggerPoller;
 import com.fufu.mail.service.SystemTemplates;
 import com.fufu.mail.service.TemplateOriginals;
+import com.fufu.mail.service.VisitorMessageWatcher;
+import com.fufu.mail.service.VisitorTemplatesProvisioner;
 import org.springframework.stereotype.Component;
 import run.halo.app.extension.Scheme;
 import run.halo.app.extension.SchemeManager;
@@ -30,13 +32,17 @@ public class MailCenterPlugin extends BasePlugin {
     private final LinkTemplatesProvisioner linkProvisioner;
     private final SystemTemplates systemTemplates;
     private final TemplateOriginals templateOriginals;
+    private final VisitorMessageWatcher visitorWatcher;
+    private final VisitorTemplatesProvisioner visitorProvisioner;
 
     public MailCenterPlugin(PluginContext pluginContext, SchemeManager schemeManager,
                             MailTriggerPoller triggerPoller, MailLogService logService,
                             LinkApplicationWatcher linkWatcher,
                             LinkTemplatesProvisioner linkProvisioner,
                             SystemTemplates systemTemplates,
-                            TemplateOriginals templateOriginals) {
+                            TemplateOriginals templateOriginals,
+                            VisitorMessageWatcher visitorWatcher,
+                            VisitorTemplatesProvisioner visitorProvisioner) {
         super(pluginContext);
         this.schemeManager = schemeManager;
         this.triggerPoller = triggerPoller;
@@ -45,6 +51,8 @@ public class MailCenterPlugin extends BasePlugin {
         this.linkProvisioner = linkProvisioner;
         this.systemTemplates = systemTemplates;
         this.templateOriginals = templateOriginals;
+        this.visitorWatcher = visitorWatcher;
+        this.visitorProvisioner = visitorProvisioner;
     }
 
     @Override
@@ -59,10 +67,14 @@ public class MailCenterPlugin extends BasePlugin {
         linkProvisioner.provision();
         linkProvisioner.refreshDefaults();
         linkWatcher.start();
+        visitorProvisioner.provision();
+        visitorProvisioner.refreshDefaults();
+        visitorWatcher.start();
     }
 
     @Override
     public void stop() {
+        visitorWatcher.stop();
         linkWatcher.stop();
         triggerPoller.stop();
         logService.stop();

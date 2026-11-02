@@ -21,7 +21,8 @@ public record MailChannel(
     Boolean apiEnabled,
     String apiKey,
     Integer rateLimitPerMinute,
-    Boolean linkDefaultsSeeded) {
+    Boolean linkDefaultsSeeded,
+    Boolean visitorDefaultsSeeded) {
 
     public static final String SOURCE_HALO = "halo";
     public static final String SOURCE_CUSTOM = "custom";
@@ -30,7 +31,7 @@ public record MailChannel(
 
     public static MailChannel empty() {
         return new MailChannel(null, null, null, null, null, null, null, null, null, null, null,
-            null, null);
+            null, null, null);
     }
 
     /** True once the friend link defaults were created; later deletions are left alone. */
@@ -40,7 +41,19 @@ public record MailChannel(
 
     public MailChannel withLinkDefaultsSeeded() {
         return new MailChannel(source, notifierDescriptor, host, port, username, password, sender,
-            displayName, encryption, apiEnabled, apiKey, rateLimitPerMinute, true);
+            displayName, encryption, apiEnabled, apiKey, rateLimitPerMinute, true,
+            visitorDefaultsSeeded);
+    }
+
+    /** True once the visitor message defaults were created; later deletions are left alone. */
+    public boolean visitorDefaultsSeededOrDefault() {
+        return Boolean.TRUE.equals(visitorDefaultsSeeded);
+    }
+
+    public MailChannel withVisitorDefaultsSeeded() {
+        return new MailChannel(source, notifierDescriptor, host, port, username, password, sender,
+            displayName, encryption, apiEnabled, apiKey, rateLimitPerMinute, linkDefaultsSeeded,
+            true);
     }
 
     public String sourceOrDefault() {
@@ -102,6 +115,7 @@ public record MailChannel(
 
     public MailChannel withApiKey(String key) {
         return new MailChannel(source, notifierDescriptor, host, port, username, password, sender,
-            displayName, encryption, apiEnabled, key, rateLimitPerMinute, linkDefaultsSeeded);
+            displayName, encryption, apiEnabled, key, rateLimitPerMinute, linkDefaultsSeeded,
+            visitorDefaultsSeeded);
     }
 }
