@@ -1,32 +1,46 @@
-/* Shared look for every mail center screen.
-   The palette stays deliberately quiet: white surfaces, one hairline border, and a single
-   teal accent used only where it has to point at something. Everything is namespaced
-   under .mc-root so nothing leaks into the rest of the console. */
+/*
+ * 邮件中心的统一视觉规范。
+ *
+ * 一条规则贯穿全部页面：白色底、8px 卡片圆角、6px 控件圆角、#e5e7eb 线条、
+ * #111827 标题 / #4b5563 正文 / #9ca3af 次要文字，主题色只出现在主按钮、
+ * 选中态和状态标签上。控件尺寸、间距、阴影全部同源，不再逐页微调。
+ */
 
 .mc-root {
   --mc-primary: #39c5bb;
-  --mc-primary-dark: #1f9d94;
-  --mc-primary-line: #cdeeea;
-  --mc-primary-soft: #f3fbfa;
+  --mc-primary-dark: #1b9c93;
+  --mc-primary-text: #167a72;
+  --mc-primary-soft: #e8f9f7;
+  --mc-primary-line: #b9e7e3;
+  --mc-primary-faint: #f4fcfb;
+
   --mc-text: #111827;
-  --mc-text-soft: #6b7280;
+  --mc-text-body: #374151;
+  --mc-text-soft: #4b5563;
+  --mc-text-muted: #6b7280;
   --mc-text-faint: #9ca3af;
-  --mc-border: #e5e7eb;
-  --mc-border-strong: #d1d5db;
+
+  --mc-line: #e5e7eb;
+  --mc-line-soft: #f3f4f6;
+
   --mc-surface: #ffffff;
   --mc-surface-soft: #f9fafb;
-  --mc-danger: #dc2626;
+
+  --mc-danger: #b91c1c;
   --mc-danger-soft: #fef2f2;
+  --mc-danger-line: #fecaca;
   --mc-warn: #b45309;
   --mc-warn-soft: #fffbeb;
-  --mc-radius: 10px;
-  --mc-radius-sm: 8px;
-  --mc-shadow: none;
+  --mc-warn-line: #fde68a;
+
+  --mc-radius: 8px;
+  --mc-radius-sm: 6px;
+  --mc-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
 
   box-sizing: border-box;
-  padding: 20px 24px 40px;
-  color: var(--mc-text);
-  font-size: 14px;
+  padding: 1rem 1.5rem 2rem;
+  color: var(--mc-text-body);
+  font-size: 0.875rem;
   line-height: 1.6;
 
   *,
@@ -34,342 +48,164 @@
   *::after {
     box-sizing: border-box;
   }
+
+  h2,
+  h3 {
+    margin: 0;
+    color: var(--mc-text);
+    font-weight: 600;
+  }
 }
+
+/* ------------------------------------------------------------------ 页头 */
 
 .mc-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
+  gap: 0.75rem;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 1rem;
 
-  h2 {
+  &__title {
     margin: 0;
-    font-size: 19px;
+    font-size: 1.25rem;
     font-weight: 600;
-    letter-spacing: -0.01em;
+    line-height: 1.4;
+    color: var(--mc-text);
+  }
+}
+
+.mc-hint {
+  max-width: 60rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--mc-text-muted);
+}
+
+.mc-section-title {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--mc-text-soft);
+}
+
+.mc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* ------------------------------------------------------------------ 卡片 */
+
+.mc-card {
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--mc-surface);
+  border-radius: var(--mc-radius);
+  box-shadow: var(--mc-shadow);
+
+  & + & {
+    margin-top: 0.75rem;
   }
 
-  p {
-    margin: 4px 0 0;
-    color: var(--mc-text-soft);
-    font-size: 13px;
+  &__title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--mc-text);
+  }
+}
+
+.mc-grid {
+  display: grid;
+  gap: 0.75rem;
+
+  &--two {
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  }
+
+  &--stats {
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    margin-bottom: 0.75rem;
   }
 }
 
 .mc-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  align-items: flex-end;
-}
-
-.mc-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 0.5rem;
   align-items: center;
-}
-
-.mc-card {
-  padding: 16px 18px;
-  background: var(--mc-surface);
-  border: 1px solid var(--mc-border);
-  border-radius: var(--mc-radius);
-}
-
-.mc-card + .mc-card {
-  margin-top: 12px;
-}
-
-.mc-card__title {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-
-  h3 {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-  }
-
-  span {
-    color: var(--mc-text-faint);
-    font-size: 12px;
-  }
-}
-
-.mc-btn {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  height: 32px;
-  padding: 0 12px;
-  color: var(--mc-text);
-  font-size: 13px;
-  background: var(--mc-surface);
-  border: 1px solid var(--mc-border-strong);
-  border-radius: var(--mc-radius-sm);
-  cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-
-  &:hover:not(:disabled) {
-    background: var(--mc-surface-soft);
-    border-color: var(--mc-text-faint);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-
-  &--primary {
-    color: #fff;
-    background: var(--mc-primary-dark);
-    border-color: var(--mc-primary-dark);
-
-    &:hover:not(:disabled) {
-      color: #fff;
-      background: #1b8a83;
-      border-color: #1b8a83;
-    }
-  }
-
-  &--ghost {
-    background: transparent;
-    border-color: transparent;
-
-    &:hover:not(:disabled) {
-      background: var(--mc-surface-soft);
-      border-color: transparent;
-    }
-  }
-
-  &--danger {
-    color: var(--mc-danger);
-    border-color: #f3d3d3;
-
-    &:hover:not(:disabled) {
-      color: #fff;
-      background: var(--mc-danger);
-      border-color: var(--mc-danger);
-    }
-  }
-
-  &--sm {
-    height: 26px;
-    padding: 0 9px;
-    font-size: 12px;
-    border-radius: 6px;
-  }
-}
-
-/* The console ships a rule for input[type='number'] that clears the background, which made
-   the rate limit field look like plain text. These selectors are specific enough to win. */
-.mc-root input.mc-input,
-.mc-root select.mc-select,
-.mc-root textarea.mc-textarea,
-.mc-root .mc-input[type='number'],
-.mc-root .mc-input[type='text'],
-.mc-root .mc-input[type='password'] {
-  width: 100%;
-  padding: 7px 11px;
-  color: var(--mc-text);
-  font-family: inherit;
-  font-size: 13px;
-  background: var(--mc-surface);
-  border: 1px solid var(--mc-border-strong);
-  border-radius: var(--mc-radius-sm);
-  outline: none;
-  appearance: auto;
-  transition: border-color 0.14s ease, box-shadow 0.14s ease;
-
-  &:focus {
-    border-color: var(--mc-primary);
-    box-shadow: 0 0 0 3px rgb(57 197 187 / 14%);
-  }
-
-  &::placeholder {
-    color: var(--mc-text-faint);
-  }
-
-  &:read-only {
-    background: var(--mc-surface-soft);
-  }
-
-  &:disabled {
-    background: var(--mc-surface-soft);
-    opacity: 0.7;
-  }
-}
-
-.mc-root .mc-textarea {
-  min-height: 120px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  line-height: 1.6;
-  resize: vertical;
-}
-
-.mc-field {
-  display: block;
-  margin-bottom: 12px;
-
-  > span {
-    display: block;
-    margin-bottom: 5px;
-    color: var(--mc-text);
-    font-size: 13px;
-    font-weight: 500;
-  }
-
-  > small {
-    display: block;
-    margin-top: 5px;
-    color: var(--mc-text-faint);
-    font-size: 12px;
-    line-height: 1.6;
-  }
-
-  > label {
-    display: block;
-    margin-bottom: 6px;
-    color: var(--mc-text);
-    font-size: 13px;
-    font-weight: 500;
-  }
-}
-
-.mc-grid {
-  display: grid;
-  gap: 10px;
-
-  &--stats {
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    margin-bottom: 14px;
-  }
-
-  &--two {
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  }
 }
 
 .mc-stat {
-  padding: 12px 14px;
+  padding: 0.75rem 1rem;
   background: var(--mc-surface);
-  border: 1px solid var(--mc-border);
   border-radius: var(--mc-radius);
+  box-shadow: var(--mc-shadow);
 
-  strong {
-    display: block;
-    font-size: 22px;
-    font-weight: 600;
-    line-height: 1.3;
-    font-variant-numeric: tabular-nums;
+  &__label {
+    font-size: 0.75rem;
+    color: var(--mc-text-muted);
   }
 
-  span {
-    color: var(--mc-text-soft);
-    font-size: 12px;
-  }
-}
-
-.mc-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 7px;
-  color: var(--mc-text-soft);
-  font-size: 11px;
-  font-weight: 500;
-  background: var(--mc-surface-soft);
-  border: 1px solid var(--mc-border);
-  border-radius: 999px;
-
-  &--primary {
-    color: var(--mc-primary-dark);
-    background: var(--mc-primary-soft);
-    border-color: var(--mc-primary-line);
-  }
-
-  &--danger {
-    color: var(--mc-danger);
-    background: var(--mc-danger-soft);
-    border-color: #f6d5d5;
-  }
-
-  &--warn {
-    color: var(--mc-warn);
-    background: var(--mc-warn-soft);
-    border-color: #f5e3b8;
+  &__value {
+    margin-top: 0.25rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--mc-text);
   }
 }
 
-.mc-notice {
-  padding: 9px 12px;
-  margin-bottom: 12px;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--mc-text-soft);
-  background: var(--mc-surface-soft);
-  border: 1px solid var(--mc-border);
-  border-radius: var(--mc-radius-sm);
-
-  &--warn {
-    color: var(--mc-warn);
-    background: var(--mc-warn-soft);
-    border-color: #f5e3b8;
-  }
-
-  &--error {
-    color: var(--mc-danger);
-    background: var(--mc-danger-soft);
-    border-color: #f6d5d5;
-  }
-
-  &--ok {
-    color: var(--mc-primary-dark);
-    background: var(--mc-primary-soft);
-    border-color: var(--mc-primary-line);
-  }
-}
+/* ------------------------------------------------------------------ 列表 */
 
 .mc-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 
   &--tight {
-    gap: 5px;
+    gap: 0.375rem;
   }
+}
+
+.mc-scroll {
+  overflow: auto;
 }
 
 .mc-item {
   display: flex;
-  gap: 12px;
+  gap: 0.75rem;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 11px 13px;
-  border: 1px solid var(--mc-border);
+  padding: 0.75rem 0.875rem;
+  background: var(--mc-surface);
+  border: 1px solid var(--mc-line);
   border-radius: var(--mc-radius-sm);
-  transition: border-color 0.14s ease, background 0.14s ease;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 
   &--clickable {
     cursor: pointer;
-  }
 
-  &:hover {
-    border-color: var(--mc-border-strong);
-  }
-
-  &--clickable:hover {
-    background: var(--mc-surface-soft);
+    &:hover {
+      background: var(--mc-surface-soft);
+    }
   }
 
   &--active {
     border-color: var(--mc-primary);
-    background: var(--mc-primary-soft);
+    background: var(--mc-primary-faint);
+  }
+
+  &--group {
+    background: var(--mc-surface);
   }
 
   &__main {
@@ -380,90 +216,331 @@
   &__title {
     display: flex;
     flex-wrap: wrap;
-    gap: 7px;
+    gap: 0.375rem;
     align-items: center;
-    font-weight: 500;
+    font-weight: 600;
+    color: var(--mc-text);
   }
 
   &__meta {
-    margin-top: 3px;
+    margin-top: 0.125rem;
+    font-size: 0.75rem;
     color: var(--mc-text-faint);
-    font-size: 12px;
     word-break: break-word;
   }
 
   &__actions {
     display: flex;
     flex-shrink: 0;
-    gap: 5px;
     flex-wrap: wrap;
+    gap: 0.375rem;
     justify-content: flex-end;
   }
 }
 
 .mc-empty {
-  padding: 28px 16px;
+  padding: 2.5rem 0;
+  font-size: 0.875rem;
   color: var(--mc-text-faint);
-  font-size: 13px;
   text-align: center;
-  border: 1px dashed var(--mc-border);
-  border-radius: var(--mc-radius-sm);
 
   &--sm {
-    padding: 14px;
-    font-size: 12px;
+    padding: 1rem 0;
+    font-size: 0.8125rem;
   }
 }
 
-.mc-hint {
-  color: var(--mc-text-faint);
-  font-size: 12px;
-  line-height: 1.7;
-}
+/* ------------------------------------------------------------------ 按钮 */
+/* 所有页面共用一种按钮：白色底、1px #e5e7eb、6px 圆角；主按钮换成主题色。 */
 
-.mc-section-title {
-  margin: 18px 0 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-/* Segmented switch: the active choice is a filled theme colour button. */
-.mc-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  margin-bottom: 12px;
+.mc-btn {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1;
+  color: var(--mc-text-soft);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
   background: var(--mc-surface);
-  border: 1px solid var(--mc-border);
+  border: 1px solid var(--mc-line);
+  border-radius: var(--mc-radius-sm);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    color: var(--mc-primary-text);
+    background: var(--mc-primary-faint);
+    border-color: var(--mc-primary-line);
+  }
+
+  &:disabled {
+    color: var(--mc-text-faint);
+    cursor: not-allowed;
+    background: var(--mc-surface-soft);
+    border-color: var(--mc-line);
+  }
+
+  &--primary {
+    color: #fff;
+    background: var(--mc-primary);
+    border-color: var(--mc-primary);
+
+    &:hover:not(:disabled) {
+      color: #fff;
+      background: var(--mc-primary-dark);
+      border-color: var(--mc-primary-dark);
+    }
+
+    &:disabled {
+      color: #fff;
+      background: var(--mc-primary-line);
+      border-color: var(--mc-primary-line);
+    }
+  }
+
+  &--danger {
+    color: var(--mc-danger);
+    background: var(--mc-danger-soft);
+    border-color: var(--mc-danger-line);
+
+    &:hover:not(:disabled) {
+      color: var(--mc-danger);
+      background: #fee2e2;
+      border-color: var(--mc-danger-line);
+    }
+  }
+
+  &--ghost {
+    color: var(--mc-text-muted);
+    background: transparent;
+    border-color: transparent;
+
+    &:hover:not(:disabled) {
+      color: var(--mc-text);
+      background: var(--mc-surface-soft);
+      border-color: transparent;
+    }
+  }
+
+  &--sm {
+    height: 1.75rem;
+    padding: 0 0.625rem;
+    font-size: 0.75rem;
+  }
+}
+
+.mc-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.0625rem 0.375rem;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  color: var(--mc-text-soft);
+  background: var(--mc-line-soft);
+  border-radius: 0.25rem;
+
+  &--primary {
+    color: var(--mc-primary-text);
+    background: var(--mc-primary-soft);
+  }
+
+  &--danger {
+    color: var(--mc-danger);
+    background: var(--mc-danger-soft);
+  }
+
+  &--warn {
+    color: var(--mc-warn);
+    background: var(--mc-warn-soft);
+  }
+}
+
+.mc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+
+.mc-chip {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.125rem 0.375rem 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  color: var(--mc-text-soft);
+  background: var(--mc-surface);
+  border: 1px solid var(--mc-line);
   border-radius: var(--mc-radius-sm);
 
   button {
-    flex: 1;
-    height: 32px;
-    padding: 0 12px;
-    color: var(--mc-text-soft);
-    font-size: 13px;
-    font-weight: 500;
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 6px;
+    padding: 0 0.125rem;
+    font-size: 0.8125rem;
+    line-height: 1;
+    color: var(--mc-text-faint);
     cursor: pointer;
-    transition: color 0.14s ease, background 0.14s ease;
+    background: transparent;
+    border: 0;
+
+    &:hover {
+      color: var(--mc-danger);
+    }
+  }
+}
+
+/* ------------------------------------------------------- 分段切换（页签） */
+
+.mc-tabs {
+  display: flex;
+  overflow-x: auto;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--mc-line);
+  border-radius: var(--mc-radius-sm);
+
+  button {
+    flex: 0 0 auto;
+    height: 2rem;
+    padding: 0 0.875rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    color: var(--mc-text-soft);
+    cursor: pointer;
+    background: var(--mc-surface);
+    border: 0;
+    border-right: 1px solid var(--mc-line);
+    transition: background 0.15s ease, color 0.15s ease;
+
+    &:last-child {
+      border-right: 0;
+    }
 
     &:hover:not(.is-active) {
-      color: var(--mc-text);
       background: var(--mc-surface-soft);
     }
 
     &.is-active {
       color: #fff;
-      font-weight: 600;
       background: var(--mc-primary);
-      border-color: var(--mc-primary);
-      box-shadow: none;
     }
   }
 }
+
+/* ------------------------------------------------------------------ 表单 */
+
+.mc-field {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-size: 0.8125rem;
+
+  > span {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    align-items: baseline;
+    margin-bottom: 0.25rem;
+    font-weight: 500;
+    color: var(--mc-text-soft);
+  }
+
+  small {
+    color: var(--mc-text-faint);
+  }
+}
+
+.mc-input,
+.mc-select,
+.mc-textarea {
+  width: 100%;
+  padding: 0.375rem 0.625rem;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--mc-text-body);
+  background: var(--mc-surface);
+  border: 1px solid var(--mc-line);
+  border-radius: var(--mc-radius-sm);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &::placeholder {
+    color: var(--mc-text-faint);
+  }
+
+  &:focus {
+    border-color: var(--mc-primary);
+    box-shadow: 0 0 0 3px rgb(57 197 187 / 0.14);
+  }
+
+  &:disabled,
+  &[readonly] {
+    color: var(--mc-text-muted);
+    background: var(--mc-surface-soft);
+  }
+}
+
+.mc-select {
+  height: 2rem;
+  padding-right: 1.5rem;
+  cursor: pointer;
+  appearance: auto;
+}
+
+.mc-textarea {
+  min-height: 6rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  resize: vertical;
+}
+
+.mc-check {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  font-size: 0.8125rem;
+  color: var(--mc-text-soft);
+  cursor: pointer;
+
+  input {
+    width: 0.875rem;
+    height: 0.875rem;
+    accent-color: var(--mc-primary);
+  }
+}
+
+/* ------------------------------------------------------------------ 提示 */
+
+.mc-notice {
+  padding: 0.625rem 0.875rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--mc-text-soft);
+  background: var(--mc-surface-soft);
+  border: 1px solid var(--mc-line);
+  border-radius: var(--mc-radius-sm);
+
+  &--ok {
+    color: var(--mc-primary-text);
+    background: var(--mc-primary-soft);
+    border-color: var(--mc-primary-line);
+  }
+
+  &--warn {
+    color: var(--mc-warn);
+    background: var(--mc-warn-soft);
+    border-color: var(--mc-warn-line);
+  }
+
+  &--error {
+    color: var(--mc-danger);
+    background: var(--mc-danger-soft);
+    border-color: var(--mc-danger-line);
+  }
+}
+
+/* ------------------------------------------------------------------ 弹窗 */
 
 .mc-modal {
   position: fixed;
@@ -472,75 +549,75 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  background: rgb(17 24 39 / 38%);
+  padding: 1.5rem;
+  background: rgb(17 24 39 / 0.45);
 }
 
 .mc-modal__panel {
   display: flex;
   flex-direction: column;
-  width: min(880px, 100%);
+  width: min(44rem, 100%);
   max-height: 88vh;
   overflow: hidden;
   background: var(--mc-surface);
   border-radius: var(--mc-radius);
-  box-shadow: 0 18px 40px -18px rgb(17 24 39 / 40%);
+  box-shadow: 0 12px 40px -12px rgb(16 24 40 / 0.3);
 
   &--wide {
-    width: min(1040px, 100%);
+    width: min(65rem, 100%);
   }
 
-  /* Preview: takes nearly the whole window so a mail is visible without scrolling. */
   &--tall {
-    width: min(1120px, 100%);
+    width: min(70rem, 100%);
     height: 92vh;
     max-height: 92vh;
   }
 
-  /* Detail panel: slides in from the right so the list stays visible behind it. */
   &--side {
-    width: min(820px, 100%);
+    width: min(51rem, 100%);
     height: 100%;
     max-height: 100%;
     margin-left: auto;
-    border-radius: var(--mc-radius) 0 0 var(--mc-radius);
   }
 }
 
 .mc-modal__head {
   display: flex;
-  gap: 12px;
+  gap: 0.75rem;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--mc-border);
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--mc-line-soft);
 
   h3 {
-    margin: 0;
-    font-size: 14px;
+    font-size: 0.9375rem;
     font-weight: 600;
   }
 }
 
 .mc-modal__body {
   flex: 1;
-  padding: 16px 18px;
+  min-height: 0;
+  padding: 1rem 1.25rem;
   overflow: auto;
 }
 
 .mc-modal__foot {
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
+  align-items: center;
   justify-content: flex-end;
-  padding: 12px 18px;
-  border-top: 1px solid var(--mc-border);
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--mc-line-soft);
 }
+
+/* -------------------------------------------------------------- 邮件预览 */
 
 .mc-preview {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--mc-border);
+  border: 1px solid var(--mc-line);
   border-radius: var(--mc-radius-sm);
 
   &--fill {
@@ -550,25 +627,24 @@
 
   &__subject {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    gap: 0.5rem;
     align-items: center;
     justify-content: space-between;
-    padding: 9px 12px;
-    font-size: 13px;
-    font-weight: 500;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--mc-text);
     background: var(--mc-surface-soft);
-    border-bottom: 1px solid var(--mc-border);
+    border-bottom: 1px solid var(--mc-line);
   }
 
   &__frame {
     width: 100%;
-    min-height: 320px;
-    background: #fff;
+    height: 480px;
+    background: var(--mc-surface);
     border: 0;
   }
 
-  /* Fills whatever height the panel has left, so no nested scrolling is needed. */
   &__frame--fill {
     flex: 1 1 0;
     height: auto;
@@ -580,103 +656,28 @@
   }
 }
 
+/* ---------------------------------------------------------------- 其他块 */
+
 .mc-code {
-  padding: 10px 12px;
+  padding: 0.625rem 0.75rem;
   overflow-x: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.7;
+  color: var(--mc-text-body);
   white-space: pre-wrap;
   word-break: break-word;
-  color: var(--mc-text);
   background: var(--mc-surface-soft);
-  border: 1px solid var(--mc-border);
+  border: 1px solid var(--mc-line);
   border-radius: var(--mc-radius-sm);
 }
 
-.mc-check {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  font-size: 13px;
-  cursor: pointer;
-
-  input {
-    width: 15px;
-    height: 15px;
-    accent-color: var(--mc-primary);
-  }
-}
-
-.mc-scroll {
-  max-height: 340px;
-  overflow: auto;
-}
-
-/* Clickable variable name, used to drop a placeholder into the editor. */
-.mc-vars {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.mc-var {
-  padding: 1px 7px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11px;
-  color: var(--mc-text-soft);
-  background: var(--mc-surface);
-  border: 1px solid var(--mc-border);
-  border-radius: 5px;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--mc-primary-dark);
-    border-color: var(--mc-primary-line);
-    background: var(--mc-primary-soft);
-  }
-}
-
-/* Address picked for a rule or a send, with a remove affordance. */
-.mc-chip {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  padding: 2px 6px 2px 9px;
-  font-size: 12px;
-  background: var(--mc-surface);
-  border: 1px solid var(--mc-border);
-  border-radius: 999px;
-
-  button {
-    padding: 0 2px;
-    color: var(--mc-text-faint);
-    font-size: 13px;
-    line-height: 1;
-    background: transparent;
-    border: 0;
-    cursor: pointer;
-
-    &:hover {
-      color: var(--mc-danger);
-    }
-  }
-}
-
-.mc-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-/* Definition list used by the send detail panel. */
 .mc-detail {
   display: grid;
-  grid-template-columns: 92px 1fr;
-  gap: 7px 14px;
+  grid-template-columns: 5.75rem 1fr;
+  gap: 0.4375rem 0.875rem;
   margin: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
 
   dt {
     color: var(--mc-text-faint);
@@ -684,176 +685,61 @@
 
   dd {
     margin: 0;
+    color: var(--mc-text);
     word-break: break-word;
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Pieces added after 1.4.0. They reuse the tokens above so the page keeps the
-   1.4.0 look; nothing here introduces a new border colour or weight.
-   --------------------------------------------------------------------------- */
-
-.mc-toolbar {
+.mc-vars {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
+  gap: 0.375rem;
 }
 
-.mc-hint {
-  color: var(--mc-text-faint);
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-.mc-section-title {
-  margin: 18px 0 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.mc-notice--ok {
-  color: var(--mc-primary-dark);
+.mc-var {
+  padding: 0.125rem 0.375rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  color: var(--mc-primary-text);
+  cursor: pointer;
   background: var(--mc-primary-soft);
-  border-color: var(--mc-primary-line);
-}
+  border: 1px solid var(--mc-primary-line);
+  border-radius: 0.25rem;
 
-.mc-list--tight {
-  gap: 5px;
-}
-
-.mc-item {
-  &--clickable {
-    cursor: pointer;
-  }
-
-  &--active {
-    border-color: var(--mc-primary);
-    background: var(--mc-primary-soft);
-  }
-
-  /* Group headers keep the same edge as their children, exactly like 1.4.0. */
-  &--group {
-    background: transparent;
+  &:hover {
+    background: var(--mc-primary-line);
   }
 }
 
-.mc-empty--sm {
-  padding: 14px;
-  font-size: 12px;
-}
-
-.mc-modal__panel {
-  &--wide {
-    width: min(1040px, 100%);
-  }
-
-  /* Preview: takes nearly the whole window so a mail is visible without scrolling. */
-  &--tall {
-    width: min(1120px, 100%);
-    height: 92vh;
-    max-height: 92vh;
-  }
-
-  /* Detail panel: slides in from the right so the list stays visible behind it. */
-  &--side {
-    width: min(820px, 100%);
-    height: 100%;
-    max-height: 100%;
-    margin-left: auto;
-    border-radius: var(--mc-radius) 0 0 var(--mc-radius);
-  }
-}
-
-.mc-preview--fill {
-  flex: 1;
-  min-height: 0;
-}
-
-.mc-preview__frame--fill {
-  flex: 1 1 0;
-  height: auto;
-  min-height: 0;
-}
-
-.mc-preview__frame--tall {
-  height: 62vh;
-}
-
-/* Variable form under the preview: always reachable, scrolls on its own. */
 .mc-vars-panel {
   flex: 0 0 auto;
   max-height: 34vh;
-  padding: 12px 14px;
+  padding: 0.75rem 0.875rem;
   overflow: auto;
   background: var(--mc-surface-soft);
-  border: 1px solid var(--mc-border);
+  border: 1px solid var(--mc-line);
   border-radius: var(--mc-radius-sm);
 
   &__head {
     display: flex;
-    gap: 8px;
+    gap: 0.5rem;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 4px;
-    font-size: 13px;
+    margin-bottom: 0.5rem;
+    font-size: 0.8125rem;
     font-weight: 600;
+    color: var(--mc-text);
   }
 }
 
 .mc-vars-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+  gap: 0.625rem;
 }
 
-/* Address picked for a rule, with a remove affordance. */
-.mc-chips {
+.mc-channels {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.mc-chip {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  padding: 2px 6px 2px 9px;
-  font-size: 12px;
-  background: var(--mc-surface);
-  border: 1px solid var(--mc-border);
-  border-radius: 999px;
-
-  button {
-    padding: 0 2px;
-    color: var(--mc-text-faint);
-    font-size: 13px;
-    line-height: 1;
-    background: transparent;
-    border: 0;
-    cursor: pointer;
-
-    &:hover {
-      color: var(--mc-danger);
-    }
-  }
-}
-
-/* Definition list used by the send detail panel. */
-.mc-detail {
-  display: grid;
-  grid-template-columns: 92px 1fr;
-  gap: 7px 14px;
-  margin: 0;
-  font-size: 13px;
-
-  dt {
-    color: var(--mc-text-faint);
-  }
-
-  dd {
-    margin: 0;
-    word-break: break-word;
-  }
+  flex-direction: column;
+  gap: 0.5rem;
 }

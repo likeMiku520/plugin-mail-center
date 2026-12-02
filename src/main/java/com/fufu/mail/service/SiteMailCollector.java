@@ -88,6 +88,7 @@ public class SiteMailCollector {
         var dedupKey = "site|" + name;
         var logName = MailDispatchService.deterministicName(dedupKey);
         if (client.fetch(MailSendLog.class, logName).isPresent()) {
+            backfillBody(notification, logName);
             return false;
         }
         var spec = notification.getSpec();
@@ -124,8 +125,37 @@ public class SiteMailCollector {
             MailDispatchService.STATUS_SENT_BY_SITE, null, SOURCE, TEMPLATE_TYPE,
             reasonTypeName == null ? "site-notification" : reasonTypeName,
             reasonDisplay == null ? "站点通知" : reasonDisplay,
-            null, dedupKey, createdAt(notification));
+            null, dedupKey, createdAt(notification), spec.getHtmlContent(),
+            spec.getRawContent());
         return true;
+    }
+
+    /**
+     * Fills in the body of a record imported before bodies were kept.
+     *
+     * <p>The notification still carries the rendered content, so an older row can be
+     * completed rather than staying permanently unreadable in the log.</p>
+     */
+    private void backfillBody(Notification notification, String logName) {
+        var spec = notification.getSpec();
+        if (spec == null || (spec.getHtmlContent() == null && spec.getRawContent() == null)) {
+            return;
+        }
+        var record = client.fetch(MailSendLog.class, logName).orElse(null);
+        if (record == null || record.getSpec() == null) {
+            return;
+        }
+        if (record.getSpec().getHtmlBody() != null || record.getSpec().getRawBody() != null) {
+            return;
+        }
+        record.getSpec().setHtmlBody(spec.getHtmlContent());
+        record.getSpec().setRawBody(spec.getRawContent());
+        try {
+            client.update(record);
+            log.debug("Filled in the body of the site mail record {}", logName);
+        } catch (Exception e) {
+            log.debug("Could not fill the body of log {}", logName, e);
+        }
     }
 
     private static boolean createdAfter(Notification notification, Instant since) {

@@ -3,6 +3,7 @@ package com.fufu.mail.endpoint;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fufu.mail.dto.MailDto;
 import com.fufu.mail.service.MailConsoleService;
+import com.fufu.mail.service.MailContactService;
 import com.fufu.mail.service.MailDispatchService;
 import com.fufu.mail.service.MailLogService;
 import com.fufu.mail.service.MailRecipientService;
@@ -53,6 +54,7 @@ public class MailCenterEndpoint implements CustomEndpoint {
     private final MailTemplateCatalogService catalog;
     private final MailDispatchService dispatch;
     private final MailRecipientService recipientService;
+    private final MailContactService contactService;
     private final MailConsoleService consoleService;
     private final MailLogService logService;
     private final MailTriggerService triggerService;
@@ -86,6 +88,12 @@ public class MailCenterEndpoint implements CustomEndpoint {
             .POST("/bundle/import", this::importBundle)
             .POST("/preview", this::preview)
             .GET("/recipients", this::recipients)
+            .GET("/contacts", this::contacts)
+            .POST("/contacts", this::addContact)
+            .POST("/contacts/move", this::moveContact)
+            .POST("/contacts/delete", this::deleteContact)
+            .POST("/contact-groups", this::addContactGroup)
+            .DELETE("/contact-groups/{name}", this::deleteContactGroup)
             .POST("/send", this::send)
             .GET("/logs", this::logs)
             .GET("/logs/{name}", this::logDetail)
@@ -215,6 +223,47 @@ public class MailCenterEndpoint implements CustomEndpoint {
         var keyword = request.queryParam("keyword").orElse("");
         var limit = intParam(request, "limit", 200);
         return respond(() -> recipientService.directory(keyword, limit));
+    }
+
+    private Mono<ServerResponse> contacts(ServerRequest request) {
+        return respond(contactService::book);
+    }
+
+    private Mono<ServerResponse> addContact(ServerRequest request) {
+        return body(request, MailDto.ContactPayload.class)
+            .flatMap(payload -> respond(() -> contactService.add(payload)));
+    }
+
+    private Mono<ServerResponse> moveContact(ServerRequest request) {
+        return body(request, MailDto.ContactMove.class)
+            .flatMap(payload -> respond(() -> {
+                contactService.move(payload);
+                return contactService.book();
+            }));
+    }
+
+    private Mono<ServerResponse> deleteContact(ServerRequest request) {
+        return body(request, MailDto.ContactMove.class)
+            .flatMap(payload -> respond(() -> {
+                contactService.remove(payload == null ? null : payload.email());
+                return contactService.book();
+            }));
+    }
+
+    private Mono<ServerResponse> addContactGroup(ServerRequest request) {
+        return body(request, MailDto.ContactGroupPayload.class)
+            .flatMap(payload -> respond(() -> {
+                contactService.addGroup(payload);
+                return contactService.book();
+            }));
+    }
+
+    private Mono<ServerResponse> deleteContactGroup(ServerRequest request) {
+        var name = request.pathVariable("name");
+        return respond(() -> {
+            contactService.deleteGroup(name);
+            return contactService.book();
+        });
     }
 
     private Mono<ServerResponse> send(ServerRequest request) {

@@ -67,7 +67,26 @@ public final class ChatMessages {
             text(spec.get("ip")),
             text(spec.get("pageUrl")),
             text(spec.get("pageTitle")),
-            formatTime(spec.get("sentAt")));
+            formatTime(spec.get("sentAt")),
+            isReadByAdmin(spec));
+    }
+
+    /** Whether the console has already opened this message. */
+    static boolean isReadByAdmin(Extension extension) {
+        var spec = spec(asMap(extension));
+        return spec != null && isReadByAdmin(spec);
+    }
+
+    static boolean isRead(MailDto.VisitorMessageView view) {
+        return view != null && Boolean.TRUE.equals(view.readByAdmin());
+    }
+
+    private static boolean isReadByAdmin(Map<String, Object> spec) {
+        var value = spec.get("readByAdmin");
+        if (value instanceof Boolean flag) {
+            return flag;
+        }
+        return value != null && "true".equalsIgnoreCase(value.toString());
     }
 
     @SuppressWarnings("unchecked")

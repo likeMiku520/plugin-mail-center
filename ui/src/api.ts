@@ -71,6 +71,8 @@ export interface RecipientDirectory {
   visitors: Recipient[]
   totalUsers: number
   totalVisitors: number
+  links: Recipient[]
+  totalLinks: number
 }
 
 export interface SendTarget {
@@ -98,6 +100,31 @@ export interface TemplatePreview {
   html: string
   raw: string
   variables: TemplateVariable[]
+}
+
+
+export interface Contact {
+  recordName: string | null
+  email: string
+  displayName: string
+  avatar: string | null
+  sourceKey: string
+  sourceLabel: string
+  groupKey: string
+  removable: boolean
+}
+
+export interface ContactGroup {
+  key: string
+  name: string
+  system: boolean
+  order: number
+  contacts: Contact[]
+}
+
+export interface ContactBook {
+  groups: ContactGroup[]
+  total: number
 }
 
 export interface LogView {
@@ -269,6 +296,24 @@ export const api = {
     axios
       .post<BundleImportResult>(`${API_BASE}/bundle/import`, document_, { params: { dryRun } })
       .then((r) => r.data),
+
+
+  contacts: () => axios.get<ContactBook>(`${API_BASE}/contacts`).then((r) => r.data),
+
+  addContact: (payload: { email: string; name?: string; groupKey?: string }) =>
+    axios.post<Contact>(`${API_BASE}/contacts`, payload).then((r) => r.data),
+
+  moveContact: (payload: { email: string; name?: string; groupKey: string }) =>
+    axios.post<ContactBook>(`${API_BASE}/contacts/move`, payload).then((r) => r.data),
+
+  deleteContact: (email: string) =>
+    axios.post<ContactBook>(`${API_BASE}/contacts/delete`, { email }).then((r) => r.data),
+
+  addContactGroup: (name: string) =>
+    axios.post<ContactBook>(`${API_BASE}/contact-groups`, { name }).then((r) => r.data),
+
+  deleteContactGroup: (key: string) =>
+    axios.delete<ContactBook>(`${API_BASE}/contact-groups/${encodeURIComponent(key)}`).then((r) => r.data),
 
   preview: (payload: Record<string, unknown>) =>
     axios.post<TemplatePreview>(`${API_BASE}/preview`, payload).then((r) => r.data),

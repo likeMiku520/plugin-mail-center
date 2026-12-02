@@ -115,7 +115,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
       <div class="mc-modal__body" style="display: flex; flex-direction: column; min-height: 0; gap: 12px">
         <div v-if="error" class="mc-notice mc-notice--error">{{ error }}</div>
         <template v-if="showRaw">
-          <div class="mc-preview__subject" style="border: 1px solid var(--mc-border); border-radius: 8px 8px 0 0">
+          <div class="mc-preview__subject" style="border: 1px solid var(--mc-line); border-radius: 6px 6px 0 0">
             <span>纯文本版本</span>
           </div>
           <pre class="mc-code" style="flex: 1; min-height: 0; margin: 0; overflow: auto; border-radius: 0 0 8px 8px">{{ preview?.raw }}</pre>

@@ -1,128 +1,83 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import {
-  api,
-  errorMessage,
-  type BuiltinGroup,
-  type CustomTemplate,
-  type Recipient,
-  type SendSummary,
-  type TemplateVariable,
-} from '../api'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { api, errorMessage, type SendSummary, type TemplateVariable } from '../api'
 import PreviewModal from '../components/PreviewModal.vue'
 
-const groups = ref<BuiltinGroup[]>([])
-const custom = ref<CustomTemplate[]>([])
-const loading = ref(true)
+interface TemplateOption {
+  key: string
+  label: string
+  type: 'CUSTOM' | 'BUILTIN'
+  name: string
+  variables: TemplateVariable[]
+}
+
+const route = useRoute()
+
+const to = ref(typeof route.query.to === 'string' ? route.query.to : '')
+const toName = ref(typeof route.query.name === 'string' ? route.query.name : '')
+
+const options = ref<TemplateOption[]>([])
+const selectedKey = ref('')
+const subject = ref('')
+const values = reactive<Record<string, string>>({})
+const loading = ref(false)
 const error = ref('')
-const notice = ref('')
-
-const templateType = ref<'CUSTOM' | 'BUILTIN' | ''>('')
-const templateName = ref('')
-
-watch(templateType, () => {
-  templateName.value = ''
-})
-const subjectOverride = ref('')
-const values = ref<Record<string, string>>({})
-
-const tab = ref<'users' | 'visitors' | 'manual'>('users')
-const keyword = ref('')
-const users = ref<Recipient[]>([])
-const visitors = ref<Recipient[]>([])
-const selected = ref<Recipient[]>([])
-const manualInput = ref('')
-
-const sending = ref(false)
 const summary = ref<SendSummary | null>(null)
+const sending = ref(false)
 
 const previewOpen = ref(false)
-const previewTitle = ref('')
 
-const variables = computed<TemplateVariable[]>(() => {
-  if (templateType.value === 'CUSTOM') {
-    return custom.value.find((item) => item.name === templateName.value)?.variables || []
+const selected = computed(() => options.value.find((item) => item.key === selectedKey.value) || null)
+
+const variables = computed(() => selected.value?.variables || [])
+
+function seedValues() {
+  for (const name of Object.keys(values)) {
+    delete values[name]
   }
-  for (const group of groups.value) {
-    const found = group.templates.find((item) => item.name === templateName.value)
-    if (found) {
-      return group.variables || []
-    }
-  }
-  return []
-})
-
-const visibleUsers = computed(() => filterList(users.value))
-const visibleVisitors = computed(() => filterList(visitors.value))
-
-/** Hidden templates and disabled custom templates never show up in the pickers. */
-const selectableCustom = computed(() => custom.value.filter((item) => !item.hidden && item.enabled))
-const selectableGroups = computed(() =>
-  groups.value
-    .map((group) => ({ ...group, templates: group.templates.filter((item) => !item.hidden) }))
-    .filter((group) => group.templates.length > 0)
-)
-
-function filterList(list: Recipient[]): Recipient[] {
-  const needle = keyword.value.trim().toLowerCase()
-  if (!needle) {
-    return list
-  }
-  return list.filter(
-    (item) =>
-      item.email.toLowerCase().includes(needle) ||
-      (item.displayName || '').toLowerCase().includes(needle)
-  )
-}
-
-function isSelected(email: string): boolean {
-  return selected.value.some((item) => item.email === email)
-}
-
-function toggle(recipient: Recipient) {
-  if (isSelected(recipient.email)) {
-    selected.value = selected.value.filter((item) => item.email !== recipient.email)
-  } else {
-    selected.value = [...selected.value, recipient]
+  for (const variable of variables.value) {
+    values[variable.name] = variable.sampleValue || ''
   }
 }
 
-function removeSelected(email: string) {
-  selected.value = selected.value.filter((item) => item.email !== email)
+function onTemplateChange() {
+  seedValues()
+  subject.value = ''
+  summary.value = null
 }
 
-function addManual() {
-  const parts = manualInput.value
-    .split(/[\s,;，；]+/)
-    .map((item) => item.trim())
-    .filter(Boolean)
-  const added: Recipient[] = []
-  for (const email of parts) {
-    if (!email.includes('@') || isSelected(email)) {
-      continue
-    }
-    added.push({ email, displayName: '', avatar: '', kind: 'manual', verified: false, lastSeenAt: '' })
-  }
-  if (added.length) {
-    selected.value = [...selected.value, ...added]
-  }
-  manualInput.value = ''
-}
-
-async function load() {
+async function loadTemplates() {
   loading.value = true
   error.value = ''
   try {
-    const [data, stats, directory] = await Promise.all([
-      api.templates(),
-      api.overview(),
-      api.recipients(''),
-    ])
-    groups.value = data.groups
-    custom.value = data.custom
-    users.value = directory.users
-    visitors.value = directory.visitors
-    notice.value = stats.channelUsable ? '' : stats.channelProblem || ''
+    const data = await api.templates()
+    const list: TemplateOption[] = []
+    for (const group of data.groups) {
+      for (const template of group.templates) {
+        list.push({
+          key: `BUILTIN:${template.name}`,
+          label: `${group.displayName} · ${template.title || template.name}`,
+          type: 'BUILTIN',
+          name: template.name,
+          variables: group.variables || [],
+        })
+      }
+    }
+    for (const template of data.custom) {
+      list.push({
+        key: `CUSTOM:${template.name}`,
+        label: `自定义 · ${template.displayName}`,
+        type: 'CUSTOM',
+        name: template.name,
+        variables: template.variables || [],
+      })
+    }
+    options.value = list
+    if (!selectedKey.value && list.length > 0) {
+      selectedKey.value = list[0].key
+    }
+    seedValues()
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
@@ -130,53 +85,23 @@ async function load() {
   }
 }
 
-watch([templateType, templateName], () => {
-  const next: Record<string, string> = {}
-  for (const variable of variables.value) {
-    next[variable.name] = values.value[variable.name] ?? ''
-  }
-  values.value = next
-  summary.value = null
-})
-
-async function reloadRecipients() {
-  try {
-    const directory = await api.recipients(keyword.value)
-    users.value = directory.users
-    visitors.value = directory.visitors
-  } catch (e) {
-    error.value = errorMessage(e)
-  }
-}
-
 function openPreview() {
-  previewTitle.value = '邮件预览'
+  if (!selected.value) return
   previewOpen.value = true
 }
 
 async function send() {
-  if (!templateType.value) {
-    error.value = '请先选择模板来源'
-    return
-  }
-  if (!templateName.value) {
-    error.value = '请先选择邮件模板'
-    return
-  }
-  if (selected.value.length === 0) {
-    error.value = '请至少选择一个收件人'
-    return
-  }
+  if (!selected.value || !to.value) return
   sending.value = true
   error.value = ''
   summary.value = null
   try {
     summary.value = await api.send({
-      templateType: templateType.value,
-      templateName: templateName.value,
-      targets: selected.value.map((item) => ({ email: item.email, name: item.displayName || '' })),
-      variables: values.value,
-      subjectOverride: subjectOverride.value,
+      templateType: selected.value.type,
+      templateName: selected.value.name,
+      targets: [{ email: to.value, name: toName.value || to.value }],
+      variables: { ...values },
+      subjectOverride: subject.value.trim() || null,
     })
   } catch (e) {
     error.value = errorMessage(e)
@@ -185,235 +110,108 @@ async function send() {
   }
 }
 
-onMounted(load)
+onMounted(loadTemplates)
 </script>
 
 <template>
   <div class="mc-root">
     <div class="mc-head">
       <div>
-        <h2>写邮件</h2>
-        <p>挑一个模板，选好收件人，补上变量就能发出去。收件人可以直接手打邮箱地址。</p>
+        <h2 class="mc-head__title">写邮件</h2>
+        <p class="mc-hint">
+          收件人来自全站邮箱。选一个模板，标题留空就用模板自己的标题，底部可以填模板变量。
+        </p>
       </div>
-      <div class="mc-row">
-        <button class="mc-btn" type="button" :disabled="!templateName" @click="openPreview">
-          预览
-        </button>
-        <button
-          class="mc-btn mc-btn--primary"
-          type="button"
-          :disabled="sending || selected.length === 0"
-          @click="send"
-        >
-          {{ sending ? '发送中…' : `发送给 ${selected.length} 人` }}
-        </button>
+      <div class="mc-toolbar">
+        <router-link class="mc-btn" to="/mail-center/mailbox">返回全站邮箱</router-link>
       </div>
     </div>
 
-    <div v-if="notice" class="mc-notice mc-notice--warn">发信通道还没就绪：{{ notice }}</div>
     <div v-if="error" class="mc-notice mc-notice--error">{{ error }}</div>
-
-    <div v-if="summary" class="mc-card">
-      <div class="mc-card__title">
-        <h3>发送结果</h3>
-        <span>成功 {{ summary.success }} / 共 {{ summary.total }}</span>
-      </div>
-      <div class="mc-list">
-        <div v-for="result in summary.results" :key="result.email" class="mc-item">
-          <div class="mc-item__main">
-            <div class="mc-item__title">
-              <span>{{ result.email }}</span>
-              <span :class="['mc-tag', result.success ? 'mc-tag--primary' : 'mc-tag--danger']">
-                {{ result.success ? '已发送' : '失败' }}
-              </span>
-            </div>
-            <div v-if="result.error" class="mc-item__meta">{{ result.error }}</div>
-          </div>
-        </div>
-      </div>
+    <div v-if="summary" class="mc-notice mc-notice--ok">
+      发送完成：成功 {{ summary.success }} 封，失败 {{ summary.failed }} 封。
     </div>
 
-    <div v-if="loading" class="mc-empty">正在读取模板…</div>
-
-    <template v-else>
-      <div class="mc-card">
-        <div class="mc-card__title"><h3>1. 选择邮件模板</h3></div>
-        <div class="mc-grid mc-grid--two">
-          <label class="mc-field">
-            <span>模板来源</span>
-            <select v-model="templateType" class="mc-select">
-              <option value="">请选择</option>
-              <option value="CUSTOM">自定义模板（{{ selectableCustom.length }}）</option>
-              <option value="BUILTIN">站内模板（Halo 通知）</option>
-            </select>
-          </label>
-          <label class="mc-field">
-            <span>模板</span>
-            <select v-model="templateName" class="mc-select">
-              <option v-if="!templateType" value="">请先选择模板来源</option>
-              <template v-else-if="templateType === 'CUSTOM'">
-                <option v-if="selectableCustom.length === 0" value="">还没有可用的自定义模板</option>
-                <option v-for="item in selectableCustom" :key="item.name" :value="item.name">
-                  {{ item.displayName }}
-                </option>
-              </template>
-              <template v-else>
-                <optgroup
-                  v-for="group in selectableGroups"
-                  :key="group.reasonType"
-                  :label="group.displayName"
-                >
-                  <option
-                    v-for="item in group.templates"
-                    :key="item.name"
-                    :value="item.name"
-                  >
-                    {{ item.title || item.name }}
-                  </option>
-                </optgroup>
-              </template>
-            </select>
-          </label>
-        </div>
-        <label class="mc-field" style="margin-bottom: 0">
-          <span>临时改写邮件标题（可选）</span>
-          <input
-            v-model="subjectOverride"
-            class="mc-input"
-            placeholder="留空就用模板自己的标题"
-          />
+    <div class="mc-card">
+      <div class="mc-grid mc-grid--two">
+        <label class="mc-field">
+          <span>收件人</span>
+          <input class="mc-input" :value="to" readonly placeholder="从全站邮箱里选一个地址" />
+        </label>
+        <label class="mc-field">
+          <span>收件人名称（可选）</span>
+          <input v-model="toName" class="mc-input" placeholder="留空就用邮箱" />
         </label>
       </div>
 
-      <div class="mc-card">
-        <div class="mc-card__title">
-          <h3>2. 选择收件人</h3>
-          <span>已选 {{ selected.length }} 人</span>
-        </div>
+      <label class="mc-field">
+        <span>邮件模板</span>
+        <select v-model="selectedKey" class="mc-select" :disabled="loading" @change="onTemplateChange">
+          <option value="" disabled>{{ loading ? '正在读取模板…' : '选择一个模板' }}</option>
+          <option v-for="item in options" :key="item.key" :value="item.key">
+            {{ item.label }}
+          </option>
+        </select>
+      </label>
 
-        <div v-if="selected.length" class="mc-row" style="margin-bottom: 12px">
-          <span v-for="item in selected" :key="item.email" class="mc-tag mc-tag--primary">
-            {{ item.displayName || item.email }}
-            <button
-              type="button"
-              style="
-                margin-left: 6px;
-                color: inherit;
-                background: none;
-                border: 0;
-                cursor: pointer;
-              "
-              @click="removeSelected(item.email)"
-            >
-              ×
-            </button>
+      <label class="mc-field">
+        <span>邮件标题（留空用模板自带的）</span>
+        <input v-model="subject" class="mc-input" placeholder="不填就使用模板自己的标题" />
+      </label>
+
+      <div class="mc-toolbar" style="justify-content: flex-end">
+        <button class="mc-btn" type="button" :disabled="!selected" @click="openPreview">预览</button>
+        <button
+          class="mc-btn mc-btn--primary"
+          type="button"
+          :disabled="!selected || !to || sending"
+          @click="send"
+        >
+          {{ sending ? '发送中…' : '发送' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="mc-card mc-card--stack">
+      <div class="mc-card__title">
+        <span>模板变量</span>
+        <button class="mc-btn mc-btn--sm" type="button" @click="seedValues">填入示例值</button>
+      </div>
+      <p class="mc-hint" style="margin: 0 0 12px">
+        这些值只用于这一封邮件。留空的变量在正文里会显示为空。
+      </p>
+      <div v-if="variables.length === 0" class="mc-empty mc-empty--sm">
+        这个模板没有需要填的变量。
+      </div>
+      <div v-else class="mc-grid mc-grid--two">
+        <label v-for="variable in variables" :key="variable.name" class="mc-field">
+          <span>
+            {{ variable.name }}
+            <span v-if="variable.label" class="mc-hint">{{ variable.label }}</span>
           </span>
-        </div>
-
-        <div class="mc-tabs">
-          <button type="button" :class="{ 'is-active': tab === 'users' }" @click="tab = 'users'">
-            站内用户（{{ users.length }}）
-          </button>
-          <button
-            type="button"
-            :class="{ 'is-active': tab === 'visitors' }"
-            @click="tab = 'visitors'"
-          >
-            访客（{{ visitors.length }}）
-          </button>
-          <button type="button" :class="{ 'is-active': tab === 'manual' }" @click="tab = 'manual'">
-            手动输入邮箱
-          </button>
-        </div>
-
-        <template v-if="tab === 'manual'">
-          <label class="mc-field">
-            <span>邮箱地址</span>
-            <textarea
-              v-model="manualInput"
-              class="mc-textarea"
-              style="min-height: 80px"
-              placeholder="每行一个，也可以用逗号分隔，例如：&#10;someone@example.com&#10;other@example.com"
-            />
-            <small>支持一次填多个地址，回车、逗号、分号都能分隔。</small>
-          </label>
-          <button class="mc-btn mc-btn--primary" type="button" @click="addManual">
-            加入收件人
-          </button>
-        </template>
-
-        <template v-else>
-          <div class="mc-row" style="margin-bottom: 10px">
-            <input
-              v-model="keyword"
-              class="mc-input"
-              style="flex: 1"
-              placeholder="按邮箱或昵称筛选"
-              @keyup.enter="reloadRecipients"
-            />
-            <button class="mc-btn" type="button" @click="reloadRecipients">搜索</button>
-          </div>
-          <div class="mc-scroll mc-list">
-            <div
-              v-for="item in tab === 'users' ? visibleUsers : visibleVisitors"
-              :key="item.email"
-              :class="['mc-item', { 'mc-item--active': isSelected(item.email) }]"
-              style="cursor: pointer"
-              @click="toggle(item)"
-            >
-              <div class="mc-item__main">
-                <div class="mc-item__title">
-                  <span>{{ item.displayName || item.email }}</span>
-                  <span v-if="item.verified" class="mc-tag mc-tag--primary">已验证</span>
-                </div>
-                <div class="mc-item__meta">{{ item.email }}</div>
-              </div>
-              <div class="mc-item__actions">
-                <span class="mc-tag">{{ isSelected(item.email) ? '已选' : '选择' }}</span>
-              </div>
-            </div>
-            <div
-              v-if="(tab === 'users' ? visibleUsers : visibleVisitors).length === 0"
-              class="mc-empty"
-            >
-              没有找到邮箱地址
-            </div>
-          </div>
-        </template>
+          <input
+            v-model="values[variable.name]"
+            class="mc-input"
+            :placeholder="variable.sampleValue || ''"
+          />
+        </label>
       </div>
-
-      <div class="mc-card">
-        <div class="mc-card__title">
-          <h3>3. 填写模板变量</h3>
-          <span>{{ variables.length }} 个变量</span>
-        </div>
-        <div v-if="variables.length === 0" class="mc-empty">
-          这个模板没有额外变量，收件人昵称和站点信息会自动带上。
-        </div>
-        <div v-else class="mc-grid mc-grid--two">
-          <label v-for="variable in variables" :key="variable.name" class="mc-field">
-            <span>
-              {{ variable.label || variable.name }}
-              <span v-if="variable.required" style="color: var(--mc-danger)">*</span>
-            </span>
-            <input
-              v-model="values[variable.name]"
-              class="mc-input"
-              :placeholder="variable.sampleValue || ''"
-            />
-          </label>
-        </div>
-      </div>
-    </template>
+    </div>
 
     <PreviewModal
-      v-if="previewOpen"
-      :title="previewTitle"
-      :template-type="templateType"
-      :template-name="templateName"
+      v-if="previewOpen && selected"
+      title="邮件预览"
+      :template-type="selected.type"
+      :template-name="selected.name"
       :variables="variables"
       :initial-values="values"
       @close="previewOpen = false"
     />
   </div>
 </template>
+
+<style scoped>
+.mc-card--stack {
+  margin-top: 16px;
+}
+</style>

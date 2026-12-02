@@ -109,6 +109,33 @@ class VisitorMessageTest {
         assertThat(html).contains("background:#23a79e");
     }
 
+    @Test
+    void aReadMessageNeverReachesTheMailer() {
+        var raw = message("visitor", "在吗");
+        spec(raw).put("readByAdmin", true);
+
+        // No collaborators are set, so any attempt to mail would fail loudly here.
+        watcher.deliverIfUnread(ChatMessages.toView(raw));
+    }
+
+    @Test
+    void skipsTheReminderOnceTheConsoleReadTheMessage() {
+        var unread = ChatMessages.toView(message("visitor", "在吗"));
+        assertThat(ChatMessages.isRead(unread)).isFalse();
+
+        var raw = message("visitor", "在吗");
+        spec(raw).put("readByAdmin", true);
+        var read = ChatMessages.toView(raw);
+
+        assertThat(read.readByAdmin()).isTrue();
+        assertThat(ChatMessages.isRead(read)).isTrue();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> spec(Map<String, Object> data) {
+        return (Map<String, Object>) data.get("spec");
+    }
+
     private static Map<String, Object> message(String direction, String text) {
         var spec = new LinkedHashMap<String, Object>();
         spec.put("direction", direction);

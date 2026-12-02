@@ -49,10 +49,33 @@ public final class MailDto {
     }
 
     public record RecipientDirectory(List<Recipient> users, List<Recipient> visitors,
-                                     int totalUsers, int totalVisitors) {
+                                     List<Recipient> links, int totalUsers, int totalVisitors,
+                                     int totalLinks) {
     }
 
     public record SendTarget(String email, String name) {
+    }
+
+    /** One address as the mailbox shows it. */
+    public record Contact(String recordName, String email, String displayName, String avatar,
+                          String sourceKey, String sourceLabel, String groupKey, boolean removable) {
+    }
+
+    /** A mailbox group: either a real source or a group the operator created. */
+    public record ContactGroup(String key, String name, boolean system, int order,
+                               List<Contact> contacts) {
+    }
+
+    public record ContactBook(List<ContactGroup> groups, int total) {
+    }
+
+    public record ContactPayload(String email, String name, String groupKey) {
+    }
+
+    public record ContactMove(String email, String name, String groupKey) {
+    }
+
+    public record ContactGroupPayload(String name) {
     }
 
     public record SendResult(String email, String name, boolean success, String error,
@@ -167,7 +190,7 @@ public final class MailDto {
     /** One message a visitor left in the conversation the online stats plugin shows on a site. */
     public record VisitorMessageView(String name, String text, String authorName,
                                      String authorAvatar, String ip, String pageUrl,
-                                     String pageTitle, String sentAt) {
+                                     String pageTitle, String sentAt, Boolean readByAdmin) {
     }
 
     // ---------------------------------------------------------------------------------

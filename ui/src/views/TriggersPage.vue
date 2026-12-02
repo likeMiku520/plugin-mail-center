@@ -38,9 +38,16 @@ const editorSaving = ref(false)
 const editorError = ref('')
 const editor = ref<EditorState>(emptyEditor())
 
-const directory = ref<RecipientDirectory>({ users: [], visitors: [], totalUsers: 0, totalVisitors: 0 })
+const directory = ref<RecipientDirectory>({
+  users: [],
+  visitors: [],
+  links: [],
+  totalUsers: 0,
+  totalVisitors: 0,
+  totalLinks: 0,
+})
 const directoryLoading = ref(false)
-const pickerTab = ref<'users' | 'visitors' | 'manual'>('users')
+const pickerTab = ref<'users' | 'visitors' | 'links' | 'manual'>('users')
 const pickerKeyword = ref('')
 const manualInput = ref('')
 const recipients = ref<SendTarget[]>([])
@@ -55,6 +62,7 @@ const selectableGroups = computed(() =>
 
 const visibleUsers = computed(() => filterDirectory(directory.value.users))
 const visibleVisitors = computed(() => filterDirectory(directory.value.visitors))
+const visibleLinks = computed(() => filterDirectory(directory.value.links))
 
 function emptyEditor(): EditorState {
   return {
@@ -170,7 +178,11 @@ function openCreate() {
   manualInput.value = ''
   editorError.value = ''
   editorOpen.value = true
-  if (!directory.value.users.length && !directory.value.visitors.length) {
+  if (
+    !directory.value.users.length &&
+    !directory.value.visitors.length &&
+    !directory.value.links.length
+  ) {
     void loadDirectory()
   }
 }
@@ -206,7 +218,11 @@ function openEdit(trigger: TriggerView) {
   manualInput.value = ''
   editorError.value = ''
   editorOpen.value = true
-  if (!directory.value.users.length && !directory.value.visitors.length) {
+  if (
+    !directory.value.users.length &&
+    !directory.value.visitors.length &&
+    !directory.value.links.length
+  ) {
     void loadDirectory()
   }
 }
@@ -497,6 +513,13 @@ onMounted(load)
             </button>
             <button
               type="button"
+              :class="{ 'is-active': pickerTab === 'links' }"
+              @click="pickerTab = 'links'"
+            >
+              链接邮箱（{{ directory.totalLinks }}）
+            </button>
+            <button
+              type="button"
               :class="{ 'is-active': pickerTab === 'manual' }"
               @click="pickerTab = 'manual'"
             >
@@ -514,7 +537,11 @@ onMounted(load)
             <div v-if="directoryLoading" class="mc-empty mc-empty--sm">正在读取名单…</div>
             <div v-else class="mc-list mc-list--tight mc-scroll" style="max-height: 220px">
               <div
-                v-for="item in pickerTab === 'users' ? visibleUsers : visibleVisitors"
+                v-for="item in pickerTab === 'users'
+                  ? visibleUsers
+                  : pickerTab === 'visitors'
+                    ? visibleVisitors
+                    : visibleLinks"
                 :key="`${pickerTab}-${item.email}`"
                 class="mc-item mc-item--clickable"
                 :class="{ 'mc-item--active': isPicked(item.email) }"
@@ -534,10 +561,17 @@ onMounted(load)
                 </div>
               </div>
               <div
-                v-if="(pickerTab === 'users' ? visibleUsers : visibleVisitors).length === 0"
+                v-if="
+                  (pickerTab === 'users'
+                    ? visibleUsers
+                    : pickerTab === 'visitors'
+                      ? visibleVisitors
+                      : visibleLinks
+                  ).length === 0
+                "
                 class="mc-empty mc-empty--sm"
               >
-                没有匹配的人
+                {{ pickerTab === 'links' ? '链接插件里还没有填过邮箱' : '没有匹配的人' }}
               </div>
             </div>
           </template>

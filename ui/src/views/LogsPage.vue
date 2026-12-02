@@ -289,7 +289,7 @@ onMounted(load)
               />
             </div>
             <div v-else class="mc-empty mc-empty--sm">
-              这条记录没有保存邮件正文。正文是从 1.2.0 之后才开始留存的，更早的记录只能看到上面的信息。
+              这条记录没有保存邮件正文。由站点自己发出的通知在 1.5.1 之后才会带上正文，更早的记录只能看到上面的信息。
             </div>
 
             <div v-if="detail.rawBody" class="mc-section-title">纯文本正文</div>

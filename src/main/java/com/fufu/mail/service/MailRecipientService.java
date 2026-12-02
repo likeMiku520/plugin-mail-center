@@ -1,6 +1,7 @@
 package com.fufu.mail.service;
 
 import com.fufu.mail.dto.MailDto;
+import com.fufu.mail.model.LinkApplicationRecord;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,12 +37,59 @@ public class MailRecipientService {
         var normalized = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
         var users = users(normalized);
         var visitors = visitors(normalized);
+        var links = linkApplications(normalized);
         var max = Math.max(1, Math.min(limit, 500));
         return new MailDto.RecipientDirectory(
             users.stream().limit(max).toList(),
             visitors.stream().limit(max).toList(),
+            links.stream().limit(max).toList(),
             users.size(),
-            visitors.size());
+            visitors.size(),
+            links.size());
+    }
+
+    /**
+     * Addresses the links plugin collected while handling friend link applications.
+     *
+     * <p>The link itself carries no address: the plugin keeps it on the application record,
+     * so that is what is read here. One entry per address, named after the site the
+     * applicant asked to exchange links with.</p>
+     */
+    public List<MailDto.Recipient> linkApplications(String keyword) {
+        var collected = new LinkedHashMap<String, MailDto.Recipient>();
+        List<LinkApplicationRecord> applications;
+        try {
+            applications = client.listAll(LinkApplicationRecord.class, new ListOptions(),
+                ExtensionUtil.defaultSort());
+        } catch (Exception e) {
+            // The links plugin is optional and may not be installed at all.
+            return List.of();
+        }
+        for (var application : applications) {
+            var spec = application.getSpec();
+            if (spec == null) {
+                continue;
+            }
+            var email = spec.getEmail() == null ? null : spec.getEmail().trim();
+            if (email == null || email.isBlank() || !email.contains("@")) {
+                continue;
+            }
+            var siteName = spec.getDisplayName() == null || spec.getDisplayName().isBlank()
+                ? (spec.getUrl() == null ? email : spec.getUrl()) : spec.getDisplayName().trim();
+            if (!matches(keyword, email, siteName, null)) {
+                continue;
+            }
+            var key = email.toLowerCase(Locale.ROOT);
+            if (collected.containsKey(key)) {
+                continue;
+            }
+            var lastSeen = application.getMetadata() == null
+                || application.getMetadata().getCreationTimestamp() == null ? null
+                : application.getMetadata().getCreationTimestamp().toString();
+            collected.put(key, new MailDto.Recipient(email, siteName, spec.getLogo(), "link", false,
+                lastSeen));
+        }
+        return new ArrayList<>(collected.values());
     }
 
     /**

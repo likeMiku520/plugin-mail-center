@@ -7,6 +7,7 @@ import RiHistoryLine from '~icons/ri/history-line'
 import RiSettings3Line from '~icons/ri/settings-3-line'
 import TemplatesPage from './views/TemplatesPage.vue'
 import ComposePage from './views/ComposePage.vue'
+import MailboxPage from './views/MailboxPage.vue'
 import TriggersPage from './views/TriggersPage.vue'
 import LogsPage from './views/LogsPage.vue'
 import SettingsPage from './views/SettingsPage.vue'
@@ -40,18 +41,30 @@ export default definePlugin({
     {
       parentName: 'Root',
       route: {
+        path: '/mail-center/mailbox',
+        name: 'MailCenterMailbox',
+        component: MailboxPage,
+        meta: {
+          title: '全站邮箱',
+          searchable: true,
+          menu: {
+            name: '全站邮箱',
+            group: GROUP,
+            icon: markRaw(RiSendPlaneLine),
+            priority: 1,
+          },
+        },
+      },
+    },
+    {
+      parentName: 'Root',
+      route: {
         path: '/mail-center/send',
         name: 'MailCenterCompose',
         component: ComposePage,
         meta: {
           title: '写邮件',
           searchable: true,
-          menu: {
-            name: '写邮件',
-            group: GROUP,
-            icon: markRaw(RiSendPlaneLine),
-            priority: 1,
-          },
         },
       },
     },
