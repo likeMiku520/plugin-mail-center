@@ -35,6 +35,9 @@ public class SiteMailCollector {
 
     private static final int BATCH = 100;
 
+    /** How far the first pass reaches back, so an install does not lose the earlier mail. */
+    private static final int BACKFILL_HOURS = 24 * 30;
+
     private final ExtensionClient client;
     private final MailDispatchService dispatch;
 
@@ -46,8 +49,12 @@ public class SiteMailCollector {
         if (lastRunAt != null && Duration.between(lastRunAt, now).getSeconds() < 30) {
             return;
         }
+        var first = lastRunAt == null;
         lastRunAt = now;
-        var since = now.minus(Duration.ofHours(Math.max(lookbackHours, 1)));
+        // The first pass fills in what happened while the plugin was off, so the history
+        // does not start at the moment it was installed.
+        var hours = first ? Math.max(lookbackHours, BACKFILL_HOURS) : Math.max(lookbackHours, 1);
+        var since = now.minus(Duration.ofHours(hours));
         List<Notification> notifications;
         try {
             notifications = client.list(Notification.class,

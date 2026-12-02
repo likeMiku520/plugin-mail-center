@@ -395,8 +395,10 @@
 /* ------------------------------------------------------- 分段切换（页签） */
 
 .mc-tabs {
-  display: flex;
+  display: inline-flex;
+  max-width: 100%;
   overflow-x: auto;
+  vertical-align: top;
   margin-bottom: 0.75rem;
   border: 1px solid var(--mc-line);
   border-radius: var(--mc-radius-sm);

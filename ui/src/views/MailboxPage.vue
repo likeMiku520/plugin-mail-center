@@ -47,6 +47,10 @@ const groupOptions = computed(() =>
   book.value.groups.map((group) => ({ key: group.key, name: group.name }))
 )
 
+const selectableGroups = computed(() =>
+  groupOptions.value.filter((group) => group.key !== 'unsorted')
+)
+
 const addGroupOpen = ref(false)
 const addGroupName = ref('')
 const addGroupError = ref('')
@@ -173,6 +177,41 @@ async function moveTo(contact: Contact, groupKey: string) {
   }
 }
 
+function csvCell(value: string | null | undefined) {
+  const text = value == null ? '' : String(value)
+  return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text
+}
+
+function exportAll() {
+  const rows: string[] = ['分类,名称,邮箱']
+  const push = (category: string, contacts: Contact[]) => {
+    for (const contact of contacts) {
+      rows.push(
+        [csvCell(category), csvCell(contact.displayName), csvCell(contact.email)].join(',')
+      )
+    }
+  }
+  const all = book.value.groups.flatMap((group) => group.contacts)
+  push('全部邮箱', all)
+  for (const group of book.value.groups) {
+    push(group.name, group.contacts)
+  }
+  const blob = new Blob(['\ufeff' + rows.join('\r\n')], {
+    type: 'text/csv;charset=utf-8',
+  })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  const stamp = new Date()
+  const pad = (value: number) => String(value).padStart(2, '0')
+  link.href = url
+  link.download = `mail-center-emails-${stamp.getFullYear()}${pad(stamp.getMonth() + 1)}${pad(stamp.getDate())}-${pad(stamp.getHours())}${pad(stamp.getMinutes())}.csv`
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  notice.value = `已导出 ${all.length} 个邮箱`
+}
+
 function writeMail(contact: Contact) {
   router.push({
     path: '/mail-center/send',
@@ -194,6 +233,7 @@ onMounted(reload)
       </div>
       <div class="mc-toolbar">
         <button class="mc-btn" type="button" @click="reload">刷新</button>
+        <button class="mc-btn" type="button" @click="exportAll">导出全部邮箱</button>
         <button class="mc-btn" type="button" @click="addGroupOpen = true">新建分类</button>
         <button class="mc-btn mc-btn--primary" type="button" @click="openAddMail">
           添加邮箱
@@ -325,7 +365,7 @@ onMounted(reload)
             <span>分类</span>
             <select v-model="addMail.groupKey" class="mc-select">
               <option value="">未分类</option>
-              <option v-for="group in groupOptions" :key="group.key" :value="group.key">
+              <option v-for="group in selectableGroups" :key="group.key" :value="group.key">
                 {{ group.name }}
               </option>
             </select>

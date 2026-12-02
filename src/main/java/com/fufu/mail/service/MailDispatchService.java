@@ -6,6 +6,7 @@ import com.fufu.mail.model.MailTemplate;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -21,6 +22,8 @@ import org.springframework.stereotype.Component;
 import run.halo.app.core.extension.notification.NotificationTemplate;
 import run.halo.app.core.extension.notification.ReasonType;
 import run.halo.app.extension.ExtensionClient;
+import run.halo.app.extension.ExtensionUtil;
+import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.Metadata;
 
 /**
@@ -204,6 +207,47 @@ public class MailDispatchService {
         return new MailDto.SendResult(email, recipientName, outcome.success(), outcome.error(), logName);
     }
 
+
+    /**
+     * Names an existing record for the same mail when one was written moments ago.
+     *
+     * <p>Halo creates one notification per subscription, so a person with two
+     * subscriptions receives two records for the same mail; the same happens when two
+     * code paths observe one delivery. The record is keyed by recipient, subject and
+     * template, and only a very short window is folded, so genuine repeat sends still
+     * appear on their own.</p>
+     */
+    private String recentDuplicate(String email, String subject, String templateName,
+                                   Instant sentAt) {
+        if (email == null || email.isBlank() || subject == null || subject.isBlank()) {
+            return null;
+        }
+        var moment = sentAt == null ? Instant.now() : sentAt;
+        try {
+            for (var record : client.listAll(MailSendLog.class, new ListOptions(),
+                ExtensionUtil.defaultSort())) {
+                var spec = record.getSpec();
+                if (spec == null || spec.getSentAt() == null) {
+                    continue;
+                }
+                if (!email.equalsIgnoreCase(spec.getRecipient())) {
+                    continue;
+                }
+                if (subject.equals(spec.getSubject())
+                    && java.util.Objects.equals(templateName, spec.getTemplateName())
+                    && Math.abs(Duration.between(spec.getSentAt(), moment).getSeconds())
+                        <= DUPLICATE_WINDOW_SECONDS) {
+                    return record.getMetadata().getName();
+                }
+            }
+        } catch (Exception e) {
+            log.debug("Could not check for a duplicate mail record", e);
+        }
+        return null;
+    }
+
+    private static final long DUPLICATE_WINDOW_SECONDS = 60;
+
     /** Outcome recorded for something that produced no mail of our own. */
     public static final String STATUS_SKIPPED = "SKIPPED";
 
@@ -231,6 +275,11 @@ public class MailDispatchService {
         var logName = dedupKey == null ? null : deterministicName(dedupKey);
         if (logName != null && client.fetch(MailSendLog.class, logName).isPresent()) {
             return logName;
+        }
+        var duplicate = recentDuplicate(email, subject, templateName,
+            sentAt == null ? Instant.now() : sentAt);
+        if (duplicate != null) {
+            return duplicate;
         }
         try {
             var record = new MailSendLog();
