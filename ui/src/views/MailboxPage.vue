@@ -5,6 +5,8 @@ import { api, errorMessage, type Contact, type ContactBook, type ContactGroup } 
 
 const router = useRouter()
 
+const version = __APP_VERSION__
+
 const book = ref<ContactBook>({ groups: [], total: 0 })
 const loading = ref(false)
 const error = ref('')
@@ -226,7 +228,7 @@ onMounted(reload)
   <div class="mc-root">
     <div class="mc-head">
       <div>
-        <h2 class="mc-head__title">全站邮箱</h2>
+        <h2 class="mc-head__title">全站邮箱 <span class="mc-tag">v{{ version }}</span></h2>
         <p class="mc-hint">
           站点认识的所有地址都在这里，按来源分类。选一个分类查看，每行右侧可以直接写邮件。
         </p>
