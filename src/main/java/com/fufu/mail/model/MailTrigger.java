@@ -35,7 +35,13 @@ public class MailTrigger extends AbstractExtension {
         POST_PUBLISHED,
         LINK_APPROVED,
         LINK_REJECTED,
-        VISITOR_MESSAGE
+        VISITOR_MESSAGE,
+        /**
+         * Not an event. A rule of this type is called directly by another plugin that
+         * asks the mail center to render and send one template, for example the email
+         * verification code the comment skin requests.
+         */
+        EMAIL_VERIFICATION
     }
 
     /**

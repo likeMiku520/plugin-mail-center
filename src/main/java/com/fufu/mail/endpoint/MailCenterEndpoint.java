@@ -2,6 +2,7 @@ package com.fufu.mail.endpoint;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fufu.mail.dto.MailDto;
+import com.fufu.mail.model.MailTrigger;
 import com.fufu.mail.service.MailConsoleService;
 import com.fufu.mail.service.MailContactService;
 import com.fufu.mail.service.MailDispatchService;
@@ -349,10 +350,37 @@ public class MailCenterEndpoint implements CustomEndpoint {
             .map(address -> address.getAddress().getHostAddress())
             .orElse("unknown");
         return body(request, MailDto.OpenTriggerPayload.class)
+            // A proxy that rewrites request bodies (some WAFs do) leaves the call
+            // empty. The same three fields are therefore accepted from the query
+            // string, which survives every proxy we have seen so far.
+            .map(payload -> payload.rule() == null || payload.rule().isBlank()
+                ? queryTriggerPayload(request, payload) : payload)
             .flatMap(payload -> Mono.fromCallable(() -> runOpenTrigger(clientKey, provided, payload))
                 .subscribeOn(Schedulers.boundedElastic()))
             .flatMap(outcome -> ServerResponse.status(outcome.status()).bodyValue(outcome.payload()))
             .onErrorResume(this::failure);
+    }
+
+    /** Builds the trigger payload from query parameters, keeping the body as a base. */
+    private MailDto.OpenTriggerPayload queryTriggerPayload(ServerRequest request,
+                                                           MailDto.OpenTriggerPayload body) {
+        var rule = request.queryParam("rule").orElse(body.rule());
+        if (rule == null || rule.isBlank()) {
+            return body;
+        }
+        var recipients = request.queryParam("to")
+            .map(value -> java.util.Arrays.stream(value.split(","))
+                .map(String::trim)
+                .filter(item -> !item.isBlank())
+                .toList())
+            .orElse(body.to());
+        var variables = new java.util.LinkedHashMap<String, Object>();
+        if (body.variables() != null) {
+            variables.putAll(body.variables());
+        }
+        request.queryParam("code").ifPresent(code -> variables.putIfAbsent("code", code));
+        return new MailDto.OpenTriggerPayload(body.template(), recipients, variables,
+            body.subject(), rule);
     }
 
     TriggerOutcome runOpenTrigger(String clientKey, String provided, MailDto.OpenTriggerPayload payload) {
@@ -374,9 +402,24 @@ public class MailCenterEndpoint implements CustomEndpoint {
         if (payload.to() != null) {
             payload.to().forEach(email -> targets.add(new MailDto.SendTarget(email, null)));
         }
+        var ruleName = payload.rule() == null ? "" : payload.rule().trim();
         var templateName = payload.template() == null ? "" : payload.template().trim();
         var templateType = "CUSTOM";
-        if (templateName.startsWith(BUILTIN_PREFIX)) {
+        if (!ruleName.isEmpty()) {
+            // A rule the caller names by hand: the mail center owns the template and
+            // the caller only says what to send it to, so no template name and no
+            // duplicated configuration live on the calling side.
+            var rule = triggerService.find(ruleName).orElse(null);
+            if (rule == null || rule.getSpec() == null
+                || !Boolean.TRUE.equals(rule.getSpec().getEnabled())
+                || rule.getSpec().getEventType() != MailTrigger.EventType.EMAIL_VERIFICATION) {
+                return new TriggerOutcome(HttpStatus.NOT_FOUND,
+                    new MailDto.ApiResponse(false, "触发规则不存在或未启用：" + ruleName));
+            }
+            templateName = rule.getSpec().getTemplateName();
+            templateType = rule.getSpec().getTemplateType() == null
+                ? "CUSTOM" : rule.getSpec().getTemplateType().name();
+        } else if (templateName.startsWith(BUILTIN_PREFIX)) {
             templateType = "BUILTIN";
             templateName = templateName.substring(BUILTIN_PREFIX.length());
         }

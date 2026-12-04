@@ -13,6 +13,7 @@ import com.fufu.mail.service.MailTriggerPoller;
 import com.fufu.mail.service.SystemTemplates;
 import com.fufu.mail.service.TemplateOriginals;
 import com.fufu.mail.service.VisitorMessageWatcher;
+import com.fufu.mail.service.VerificationTemplateProvisioner;
 import com.fufu.mail.service.VisitorTemplatesProvisioner;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -39,6 +40,7 @@ public class MailCenterPlugin extends BasePlugin {
     private final TemplateOriginals templateOriginals;
     private final VisitorMessageWatcher visitorWatcher;
     private final VisitorTemplatesProvisioner visitorProvisioner;
+    private final VerificationTemplateProvisioner verificationProvisioner;
 
     public MailCenterPlugin(PluginContext pluginContext, SchemeManager schemeManager,
                             MailTriggerPoller triggerPoller, MailLogService logService,
@@ -47,7 +49,8 @@ public class MailCenterPlugin extends BasePlugin {
                             SystemTemplates systemTemplates,
                             TemplateOriginals templateOriginals,
                             VisitorMessageWatcher visitorWatcher,
-                            VisitorTemplatesProvisioner visitorProvisioner) {
+                            VisitorTemplatesProvisioner visitorProvisioner,
+                            VerificationTemplateProvisioner verificationProvisioner) {
         super(pluginContext);
         this.schemeManager = schemeManager;
         this.triggerPoller = triggerPoller;
@@ -58,6 +61,7 @@ public class MailCenterPlugin extends BasePlugin {
         this.templateOriginals = templateOriginals;
         this.visitorWatcher = visitorWatcher;
         this.visitorProvisioner = visitorProvisioner;
+        this.verificationProvisioner = verificationProvisioner;
     }
 
     @Override
@@ -77,6 +81,7 @@ public class MailCenterPlugin extends BasePlugin {
         linkWatcher.start();
         visitorProvisioner.provision();
         visitorProvisioner.refreshDefaults();
+        verificationProvisioner.provision();
         visitorWatcher.start();
     }
 

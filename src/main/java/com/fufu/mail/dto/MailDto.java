@@ -178,7 +178,7 @@ public final class MailDto {
 
     /** Body accepted by the key protected trigger endpoint. */
     public record OpenTriggerPayload(String template, List<String> to, Map<String, Object> variables,
-                                     String subject) {
+                                     String subject, String rule) {
     }
 
     /** What the links plugin tells us about one application, parsed from its extension. */
